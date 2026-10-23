@@ -323,6 +323,24 @@ func NoRetry() ClientOption {
 	}
 }
 
+// WithTransportPool configures connection pool sizing and idle timeouts in one call
+func WithTransportPool(maxIdle, maxIdlePerHost, maxConnsPerHost int, idleTimeout time.Duration) ClientOption {
+	return func(c *ClientConfig) {
+		if maxIdle > 0 {
+			c.MaxIdleConnections = maxIdle
+		}
+		if maxIdlePerHost > 0 {
+			c.MaxIdleConnsPerHost = maxIdlePerHost
+		}
+		if maxConnsPerHost > 0 {
+			c.MaxConnsPerHost = maxConnsPerHost
+		}
+		if idleTimeout > 0 {
+			c.IdleConnectionTimeout = idleTimeout
+		}
+	}
+}
+
 // NewHTTPClient creates and configures a new HTTP client
 func NewHTTPClient(config *ClientConfig, options ...ClientOption) *http.Client {
 	// Use provided config or create a default one
