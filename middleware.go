@@ -280,12 +280,23 @@ func CORS(config *CORSConfig) MiddlewareFunc {
 
 // Helper function for CORS
 // getAllowedOrigin returns the Access-Control-Allow-Origin value for a request,
-// or "" when the origin is not allowed. Deny-by-default: an empty allow list and
-// a non-matching origin both produce "" (no header), never "*". A wildcard
-// allow list echoes the concrete origin so it also works with credentials.
+// or "" when the origin is not allowed.
+//
+// Backward compatibility: an empty allow list keeps its historic meaning of
+// "CORS not configured" and allows every origin ("*"). Callers that want a
+// strict policy list their origins explicitly; the engine additionally installs
+// no CORS middleware at all when unconfigured. A non-matching origin now yields
+// "" (browser blocks) instead of echoing an unrelated allowed origin — the
+// browser blocked that before too, so this only removes a misleading header. A
+// wildcard entry echoes the concrete origin, which also works with credentials.
 func getAllowedOrigin(allowedOrigins []string, origin string) string {
-	if origin == "" || len(allowedOrigins) == 0 {
+	if origin == "" {
 		return ""
+	}
+	if len(allowedOrigins) == 0 {
+		// Historic behavior: an unconfigured CORS list means allow-all. Do not
+		// change this without a major version — other apps rely on it.
+		return "*"
 	}
 	for _, allowed := range allowedOrigins {
 		if allowed == "*" || allowed == origin {

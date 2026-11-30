@@ -311,10 +311,17 @@ corsConfig := &simplehttp.CORSConfig{
 server.Use(simplehttp.MiddlewareCORS(corsConfig))
 ```
 
-Deny-by-default: an empty `AllowOrigins` list (or an origin that does not match)
-emits **no** `Access-Control-Allow-Origin`, so browsers block the response.
-A `"*"` entry echoes the concrete request origin (credential-compatible). Do not
-rely on the absence of CORS middleware as a substitute for an allow-list.
+Compatibility and safety:
+
+- An **empty** `AllowOrigins` list keeps its historic meaning ("CORS not
+  configured") and allows every origin (`*`). This is preserved for backward
+  compatibility; list origins explicitly for a strict policy.
+- A non-matching origin emits **no** `Access-Control-Allow-Origin`, so browsers
+  block the response (previously it echoed an unrelated allowed origin, which the
+  browser also blocked — the header was just misleading).
+- A `"*"` entry echoes the concrete request origin (credential-compatible).
+- Services that must deny cross-origin traffic by default should not install the
+  middleware unless origins are configured (the sureauth engine does this).
 
 ### RateLimiter Middleware
 

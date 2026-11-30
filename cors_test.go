@@ -9,7 +9,7 @@ func TestGetAllowedOrigin(t *testing.T) {
 		origin  string
 		want    string
 	}{
-		{"empty allow list denies", nil, "https://app.example.com", ""},
+		{"empty allow list keeps legacy allow-all", nil, "https://app.example.com", "*"},
 		{"no origin header", []string{"https://app.example.com"}, "", ""},
 		{"exact match", []string{"https://app.example.com"}, "https://app.example.com", "https://app.example.com"},
 		{"wildcard echoes origin", []string{"*"}, "https://x.example.com", "https://x.example.com"},
