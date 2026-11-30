@@ -236,17 +236,25 @@ func CORS(config *CORSConfig) MiddlewareFunc {
 			req := c.Request()
 			// res := c.Response()
 
-			// Set CORS headers
-			c.SetResponseHeader("Access-Control-Allow-Origin", getAllowedOrigin(config.AllowOrigins, req.Header.Get("Origin")))
-			// res.Header().Set("Access-Control-Allow-Origin", getAllowedOrigin(config.AllowOrigins, req.Header.Get("Origin")))
+			// Set CORS headers. An empty result means "not allowed": no
+			// Access-Control-Allow-Origin is emitted, so the browser blocks the
+			// response instead of the server silently allowing `*`.
+			allowedOrigin := getAllowedOrigin(config.AllowOrigins, req.Header.Get("Origin"))
+			if allowedOrigin != "" {
+				c.SetResponseHeader("Access-Control-Allow-Origin", allowedOrigin)
+			}
 
-			if config.AllowCredentials {
+			if config.AllowCredentials && allowedOrigin != "" {
 				c.SetResponseHeader("Access-Control-Allow-Credentials", "true")
 				// res.Header().Set("Access-Control-Allow-Credentials", "true")
 			}
 
 			if req.Method == http.MethodOptions {
-				// Handle preflight request
+				// Handle preflight request. A denied origin still gets 204, but
+				// without any allow headers, which fails the browser preflight.
+				if allowedOrigin == "" {
+					return c.String(http.StatusNoContent, "")
+				}
 				c.SetResponseHeader("Access-Control-Allow-Methods", strings.Join(config.AllowMethods, ","))
 				c.SetResponseHeader("Access-Control-Allow-Headers", strings.Join(config.AllowHeaders, ","))
 				// res.Header().Set("Access-Control-Allow-Methods", strings.Join(config.AllowMethods, ","))
@@ -271,18 +279,20 @@ func CORS(config *CORSConfig) MiddlewareFunc {
 }
 
 // Helper function for CORS
+// getAllowedOrigin returns the Access-Control-Allow-Origin value for a request,
+// or "" when the origin is not allowed. Deny-by-default: an empty allow list and
+// a non-matching origin both produce "" (no header), never "*". A wildcard
+// allow list echoes the concrete origin so it also works with credentials.
 func getAllowedOrigin(allowedOrigins []string, origin string) string {
-	if len(allowedOrigins) == 0 {
-		return "*"
+	if origin == "" || len(allowedOrigins) == 0 {
+		return ""
 	}
-
 	for _, allowed := range allowedOrigins {
 		if allowed == "*" || allowed == origin {
 			return origin
 		}
 	}
-
-	return allowedOrigins[0]
+	return ""
 }
 
 // Compression middleware configuration

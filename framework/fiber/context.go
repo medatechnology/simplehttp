@@ -387,9 +387,25 @@ func (c *FiberContext) SetCookie(cookie *http.Cookie) {
 		Expires:  cookie.Expires,
 		Secure:   cookie.Secure,
 		HTTPOnly: cookie.HttpOnly,
-		SameSite: string(cookie.SameSite),
+		SameSite: fiberSameSite(cookie.SameSite),
 	}
 	c.ctx.Cookie(fiberCookie)
+}
+
+// fiberSameSite maps net/http's SameSite enum onto fiber's string constants.
+// The previous `string(cookie.SameSite)` converted an int to a one-rune string,
+// so the browser received garbage instead of a SameSite policy.
+func fiberSameSite(mode http.SameSite) string {
+	switch mode {
+	case http.SameSiteStrictMode:
+		return fiber.CookieSameSiteStrictMode
+	case http.SameSiteLaxMode:
+		return fiber.CookieSameSiteLaxMode
+	case http.SameSiteNoneMode:
+		return fiber.CookieSameSiteNoneMode
+	default:
+		return fiber.CookieSameSiteDisabled
+	}
 }
 
 func (c *FiberContext) SetCookieSimple(name, value string, maxAge int) {

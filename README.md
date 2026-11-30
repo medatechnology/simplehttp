@@ -311,6 +311,11 @@ corsConfig := &simplehttp.CORSConfig{
 server.Use(simplehttp.MiddlewareCORS(corsConfig))
 ```
 
+Deny-by-default: an empty `AllowOrigins` list (or an origin that does not match)
+emits **no** `Access-Control-Allow-Origin`, so browsers block the response.
+A `"*"` entry echoes the concrete request origin (credential-compatible). Do not
+rely on the absence of CORS middleware as a substitute for an allow-list.
+
 ### RateLimiter Middleware
 
 Prevents abuse by limiting request frequency:
